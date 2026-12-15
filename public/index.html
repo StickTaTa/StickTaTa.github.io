@@ -1333,6 +1333,18 @@ Check your Browserslist config to be sure that your targets are set up correctly
       transform: translateX(-50%);
     }
 
+    /* 手机端诊断卡落位槽（桌面端不用，槽内为空） */
+    #diagnosis-slot {
+      display: none;
+    }
+
+    /* 诊断卡入场动画 */
+    @keyframes diagIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: none; }
+    }
+    .diag-anim { animation: diagIn .3s ease-out; }
+
     /* 手机 / 桌面文案切换：用自定义断点 760px，与移动端布局层保持一致
        （不用 Tailwind 的 md:，否则 761~767px 会出现两段文案都不显示的空档） */
     .txt-m, .txt-d { display: none; }
@@ -1596,6 +1608,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
       #step-controls-wrapper > div { flex-wrap: nowrap; }
       #core-conclusion-text { font-size: 13px; }
 
+      /* ── 诊断卡：小画布放不下浮窗，改为舞台下方的流内横幅（不遮模型与标注牌） ── */
+      #diagnosis-slot { display: block; padding: 0 10px 10px; }
+      #diagnosis-card { position: static; width: auto; max-width: none; }
+
       /* ── 常驻底部操作条：无论滚到哪里，「下一步」都在拇指下方 ── */
       #mobile-action-bar {
         display: block;
@@ -1682,6 +1698,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
         padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
       }
       #app-footer { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+      /* 窄横屏画布同样偏小，诊断卡同样移出画布 */
+      #diagnosis-slot { display: block; padding: 0 10px 10px; }
+      #diagnosis-card { position: static; width: auto; max-width: none; }
       /* 状态提示条别压住常驻操作条 */
       #adapt-badge { display: none; }
       #scroll-hint { display: flex; }
@@ -1817,14 +1836,18 @@ Check your Browserslist config to be sure that your targets are set up correctly
           👆 上下滑动查看更多
         </div>
 
-        <!-- 诊断结果浮窗（如嫁接失败诊断卡或成活提示卡，非阻塞、可关闭） -->
-        <div id="diagnosis-card" class="hidden absolute bottom-3 left-3 right-3 md:right-auto md:max-w-md z-25 rounded-xl p-3.5 shadow-xl border-2 backdrop-blur-md transition-all"></div>
+        <!-- 诊断结果浮窗（如嫁接失败诊断卡或成活提示卡，非阻塞、可关闭）
+             放在画布左上角：避开右下方与左侧的 3D 中文标注牌（砧木/木质部引线） -->
+        <div id="diagnosis-card" class="hidden absolute top-3 left-3 right-3 md:right-auto md:max-w-md z-25 rounded-xl p-3.5 shadow-xl border-2 backdrop-blur-md transition-all"></div>
       </div>
 
       <!-- 舞台底部精细交互区（枝接水平对齐滑块 / 芽接提示 / 性状案例切换） -->
       <div id="stage-interactive-bar" class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 z-20">
         <!-- 由 JS 动态渲染 -->
       </div>
+
+      <!-- 手机端诊断卡落位槽：小画布放不下浮窗，卡片改为流内横幅（不遮模型与标注牌） -->
+      <div id="diagnosis-slot"></div>
     </section>
 
     <!-- 右侧 35%：真实细胞级“生物显微剖面镜” (4/12 ≈ 34%) -->
@@ -4439,26 +4462,42 @@ Check your Browserslist config to be sure that your targets are set up correctly
     // =========================================================================
     function showDiagnosisCard(isSuccess, title, body, showFixBtn = false) {
       const card = document.getElementById('diagnosis-card');
+      const firstShow = card.classList.contains('hidden');   // 已经显示过就不再重复滚动
       card.classList.remove('hidden');
-      card.className = `absolute bottom-3 left-3 right-3 md:right-auto md:max-w-md z-25 rounded-xl p-3.5 shadow-xl border-2 backdrop-blur-md transition-all ${
+      card.className = `absolute top-3 left-3 right-3 md:right-auto md:max-w-md z-25 rounded-xl p-3.5 shadow-xl border-2 backdrop-blur-md transition-all ${
         isSuccess
           ? 'bg-emerald-50/95 border-emerald-500 text-emerald-950'
           : 'bg-rose-50/95 border-rose-500 text-rose-950'
       }`;
       card.innerHTML = `
-        <div class="flex items-start justify-between gap-2">
-          <div class="font-black text-sm md:text-base flex items-center gap-1.5">
-            <span>${isSuccess ? '✅' : '❌'}</span>
-            <span>${title}</span>
+        <div class="diag-anim">
+          <div class="flex items-start justify-between gap-2">
+            <div class="font-black text-sm md:text-base flex items-center gap-1.5">
+              <span>${isSuccess ? '✅' : '❌'}</span>
+              <span>${title}</span>
+            </div>
+            <button onclick="hideDiagnosisCard()" class="text-slate-500 hover:text-slate-800 font-bold px-1.5">✕</button>
           </div>
-          <button onclick="hideDiagnosisCard()" class="text-slate-500 hover:text-slate-800 font-bold px-1.5">✕</button>
-        </div>
-        <p class="text-xs md:text-sm mt-1.5 leading-relaxed font-medium">${body}</p>
-        ${showFixBtn ? `
-          <button onclick="fixBranchAndRetry()" class="mt-2.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow">
-            🔧 一键纠正：偏一侧对齐形成层并重试
-          </button>` : ''}
-      `;
+          <p class="text-xs md:text-sm mt-1.5 leading-relaxed font-medium">${body}</p>
+          ${showFixBtn ? `
+            <button onclick="fixBranchAndRetry()" class="mt-2.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow">
+              🔧 一键纠正：偏一侧对齐形成层并重试
+            </button>` : ''}
+        </div>`;
+      // 手机端卡片在流内（画布下方），点完"下一步"后轻轻带一下，
+      // 让结论文字和"一键纠正"按钮进入视野（避开底部常驻操作条）
+      if (firstShow) setTimeout(revealDiagnosisCard, 120);
+    }
+
+    function revealDiagnosisCard() {
+      if (typeof isCompactViewport === 'function' && !isCompactViewport()) return;
+      const card = document.getElementById('diagnosis-card');
+      if (!card || !card.offsetHeight) return;
+      const bar = document.getElementById('mobile-action-bar');
+      const reserve = (bar ? bar.offsetHeight : 0) + 12;
+      const cr = card.getBoundingClientRect();
+      const need = cr.bottom - (window.innerHeight - reserve);
+      if (need > 4) window.scrollBy({ top: need, behavior: 'smooth' });
     }
 
     function hideDiagnosisCard() {
@@ -5080,7 +5119,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
           : vw + '×' + vh + ' · 整页适配 ' + Math.round(scale * 100) + '%';
       }
 
-      // ⑧ 手机端画布高度精算：视口高度 − 页眉 − 舞台工具条 − 交互条 − 常驻操作条
+      // ⑧ 诊断卡归属：桌面留在画布左上角浮窗；手机/窄横屏画布太小，
+      //    改为移出画布、落进舞台下方的流内横幅，避免遮住模型与中文标注牌
+      const card = document.getElementById('diagnosis-card');
+      const slot = document.getElementById('diagnosis-slot');
+      const canvasWrap = document.getElementById('viewport-3d-wrapper');
+      if (card && slot && canvasWrap) {
+        const target = compact ? slot : canvasWrap;
+        if (card.parentElement !== target) target.appendChild(card);
+      }
+
+      // ⑨ 手机端画布高度精算：视口高度 − 页眉 − 舞台工具条 − 交互条 − 常驻操作条
       //    ⇒ 3D 视图 / 对齐滑块 / 下一步按钮 三者同屏可见，且都在拇指可及范围内
       const wrapper = document.getElementById('viewport-3d-wrapper');
       if (wrapper) {
@@ -5099,7 +5148,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
       }
 
-      // ⑨ 画布尺寸随布局同步
+      // ⑩ 画布尺寸随布局同步
       handleResize();
     }
 
