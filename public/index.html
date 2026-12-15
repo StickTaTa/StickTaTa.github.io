@@ -1324,6 +1324,25 @@ Check your Browserslist config to be sure that your targets are set up correctly
       display: none;
     }
 
+    /* 手机端"上下滑动查看"提示：画布底部居中的一次性胶囊，首次滑动后淡出 */
+    #scroll-hint {
+      display: none;
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    /* 手机 / 桌面文案切换：用自定义断点 760px，与移动端布局层保持一致
+       （不用 Tailwind 的 md:，否则 761~767px 会出现两段文案都不显示的空档） */
+    .txt-m, .txt-d { display: none; }
+    @media (max-width: 760px) { .txt-m { display: inline; } }
+    @media (min-width: 761px) { .txt-d { display: inline; } }
+
+    /* 页眉布局：标题 + 模块页签靠左，交互开关推到最右（桌面投影效果与改动前完全一致） */
+    #app-header > div { justify-content: flex-start; }
+    #header-toggles { margin-left: auto; }
+
     /* 3D 画布绝对定位：彻底断开"画布尺寸 ↔ 容器高度"的循环依赖 */
     #three-canvas {
       position: absolute;
@@ -1558,12 +1577,18 @@ Check your Browserslist config to be sure that your targets are set up correctly
       #app-header { padding-top: 6px; padding-bottom: 6px; }
       #app-header h1 { font-size: 15px; }
       #course-badge { font-size: 11px; }
-      #module-tabs button { font-size: 12px; padding: 4px 8px; }
-      #btn-toggle-labels, #btn-toggle-xray { font-size: 11px; padding: 4px 8px; }
       #stage-toolbar { padding-top: 6px; padding-bottom: 6px; gap: 6px; }
+
+      /* ── 页眉第二行：模块页签 + 两个交互开关并排成一行，5 个按钮等宽铺满整行 ── */
+      #app-header > div { gap: 6px; }
+      #app-header > div > div:first-child { border-right: 0; padding-right: 0; }  /* 标题右侧那条竖线在手机上没意义 */
+      #module-tabs { flex: 3 1 0; gap: 5px; flex-wrap: nowrap; }
+      #module-tabs button { flex: 1 1 0; min-width: 0; justify-content: center; font-size: 12px; padding: 4px 6px; }
+      #header-toggles { flex: 2 1 0; gap: 5px; margin-left: 0; }
+      #header-toggles button { flex: 1 1 0; min-width: 0; justify-content: center; font-size: 11px; padding: 4px 6px; }
       #stage-title { font-size: 14px; line-height: 1.3; margin-top: 2px; }
       #stage-toolbar button { font-size: 11px; padding: 3px 6px; }
-      #stage-badge { font-size: 10px; }
+      #stage-badge { font-size: 11px; }
 
       /* ── 页脚里的上一步/下一步/重置由常驻操作条接管，只保留步骤药丸（可横向滑动） ── */
       #step-controls-wrapper { justify-content: flex-start; overflow-x: auto; }
@@ -1612,7 +1637,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
       input[type="range"].lab-slider::-webkit-slider-thumb { width: 34px; height: 34px; }
 
       /* 状态提示条别压住常驻操作条 */
-      #adapt-badge { bottom: 62px; }
+      #adapt-badge { display: none; }        /* 手机端改用画布内的滑动提示，见 #scroll-hint */
+      #scroll-hint { display: flex; }
       /* 舞台内浮层按钮缩小，少遮模型 */
       #stage-floating-actions { top: 6px; right: 6px; gap: 4px; }
       #stage-floating-actions button { font-size: 11px; padding: 5px 9px; }
@@ -1657,7 +1683,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
       }
       #app-footer { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
       /* 状态提示条别压住常驻操作条 */
-      #adapt-badge { bottom: 62px; }
+      #adapt-badge { display: none; }
+      #scroll-hint { display: flex; }
     }
 
     /* 右下角状态提示：淡显，鼠标悬停才醒目，不干扰投影 */
@@ -1689,45 +1716,45 @@ Check your Browserslist config to be sure that your targets are set up correctly
   <header id="app-header" class="bg-white/95 backdrop-blur border-b border-emerald-900/15 px-3 md:px-5 py-2.5 shadow-sm z-30">
     <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
       <!-- 标题区 -->
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="flex items-center gap-2 pr-3 border-r border-slate-200">
-          <span id="course-badge" class="bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-lg text-xs md:text-sm tracking-wide shadow-sm">
-            北师大版 · 八上生物
-          </span>
-          <h1 class="text-base md:text-xl font-black text-slate-800 tracking-tight">
-            3D写实嫁接仿真实验室
-          </h1>
-        </div>
-
-        <!-- 三大核心教学模块选项卡 -->
-        <nav class="flex flex-wrap items-center gap-1.5" id="module-tabs">
-          <button onclick="switchModule('branch')" id="tab-branch"
-            class="px-3.5 py-1.5 rounded-xl font-bold text-sm md:text-base transition-all bg-emerald-700 text-white shadow-sm">
-            <span class="md:hidden">① 枝接</span><span class="hidden md:inline">① 枝接（劈接法）</span>
-          </button>
-          <button onclick="switchModule('bud')" id="tab-bud"
-            class="px-3.5 py-1.5 rounded-xl font-bold text-sm md:text-base transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
-            <span class="md:hidden">② 芽接</span><span class="hidden md:inline">② 芽接（“T”字形盾芽接）</span>
-          </button>
-          <button onclick="switchModule('traits')" id="tab-traits"
-            class="px-3.5 py-1.5 rounded-xl font-bold text-sm md:text-base transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
-            <span class="md:hidden">③ 性状</span><span class="hidden md:inline">③ 性状决定探究</span>
-          </button>
-        </nav>
+      <div class="flex items-center gap-2 pr-3 border-r border-slate-200">
+        <span id="course-badge" class="bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-lg text-xs md:text-sm tracking-wide shadow-sm">
+          北师大版 · 八上生物
+        </span>
+        <h1 class="text-base md:text-xl font-black text-slate-800 tracking-tight">
+          3D写实嫁接仿真实验室
+        </h1>
       </div>
 
+      <!-- 三大核心教学模块选项卡 -->
+      <nav class="flex flex-wrap items-center gap-1.5" id="module-tabs">
+        <button onclick="switchModule('branch')" id="tab-branch" title="模块一：枝接（劈接法）"
+          class="px-3.5 py-1.5 rounded-xl font-bold text-sm md:text-base transition-all bg-emerald-700 text-white shadow-sm">
+          <span class="txt-m">① 枝接</span><span class="txt-d">① 枝接（劈接法）</span>
+        </button>
+        <button onclick="switchModule('bud')" id="tab-bud" title="模块二：芽接（“T”字形盾芽接）"
+          class="px-3.5 py-1.5 rounded-xl font-bold text-sm md:text-base transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
+          <span class="txt-m">② 芽接</span><span class="txt-d">② 芽接（“T”字形盾芽接）</span>
+        </button>
+        <button onclick="switchModule('traits')" id="tab-traits" title="模块三：性状决定探究"
+          class="px-3.5 py-1.5 rounded-xl font-bold text-sm md:text-base transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
+          <span class="txt-m">③ 性状</span><span class="txt-d">③ 性状决定探究</span>
+        </button>
+      </nav>
+
       <!-- 课堂高频交互开关 -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2" id="header-toggles">
         <button onclick="toggleLabels()" id="btn-toggle-labels"
           class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm bg-slate-800 hover:bg-slate-700 text-white transition-all shadow-sm">
           <span id="icon-labels">🏷️</span>
-          <span id="text-labels">结构标注：显</span>
+          <span id="text-labels" class="txt-d">结构标注：显</span>
+          <span id="text-labels-m" class="txt-m">标注</span>
         </button>
 
         <button onclick="toggleXray()" id="btn-toggle-xray"
           class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 transition-all shadow-sm">
           <span>🔬</span>
-          <span id="text-xray">透视切口：关</span>
+          <span id="text-xray" class="txt-d">透视切口：关</span>
+          <span id="text-xray-m" class="txt-m">透视</span>
         </button>
       </div>
     </div>
@@ -1783,6 +1810,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
         <!-- 舞台内右上角浮动快捷操作（如演示错误/正确、翻转芽片背面、开启物质运输等） -->
         <div id="stage-floating-actions" class="absolute top-3 right-3 z-20 flex flex-col items-end gap-2"></div>
+
+        <!-- 手机端滑动提示：提示下方还有显微镜面板可看，首次滑动后自动淡出 -->
+        <div id="scroll-hint"
+          class="z-20 pointer-events-none px-3 py-1.5 rounded-full bg-white/85 backdrop-blur border border-slate-300/80 shadow-sm text-[11px] font-bold text-slate-600 transition-opacity duration-500">
+          👆 上下滑动查看更多
+        </div>
 
         <!-- 诊断结果浮窗（如嫁接失败诊断卡或成活提示卡，非阻塞、可关闭） -->
         <div id="diagnosis-card" class="hidden absolute bottom-3 left-3 right-3 md:right-auto md:max-w-md z-25 rounded-xl p-3.5 shadow-xl border-2 backdrop-blur-md transition-all"></div>
@@ -4456,8 +4489,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
     function toggleLabels() {
       state.showLabels = !state.showLabels;
       document.body.classList.toggle('labels-hidden', !state.showLabels);
-      document.getElementById('text-labels').textContent = state.showLabels ? '结构标注：显' : '结构标注：隐（盲测）';
+      const full = state.showLabels ? '结构标注：显' : '结构标注：隐（盲测）';
+      document.getElementById('text-labels').textContent = full;
+      document.getElementById('text-labels-m').textContent = state.showLabels ? '标注' : '标注关';
       const btn = document.getElementById('btn-toggle-labels');
+      btn.title = full;
+      btn.setAttribute('aria-label', full);
       btn.className = state.showLabels
         ? 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm bg-slate-800 hover:bg-slate-700 text-white transition-all shadow-sm'
         : 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-sm';
@@ -4465,13 +4502,33 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     function toggleXray() {
       state.xrayMode = !state.xrayMode;
-      document.getElementById('text-xray').textContent = state.xrayMode ? '透视切口：开' : '透视切口：关';
+      const full = state.xrayMode ? '透视切口：开' : '透视切口：关';
+      document.getElementById('text-xray').textContent = full;
+      document.getElementById('text-xray-m').textContent = state.xrayMode ? '透视开' : '透视';
       const btn = document.getElementById('btn-toggle-xray');
+      btn.title = full;
+      btn.setAttribute('aria-label', full);
       btn.className = state.xrayMode
         ? 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm bg-emerald-600 text-white border border-emerald-700 transition-all shadow-sm'
         : 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 transition-all shadow-sm';
       applyXrayState();
     }
+
+    // ── 手机端"上下滑动查看"提示：用户一开始滑动就淡出，不长期占屏 ──
+    (function initScrollHint() {
+      let done = false;
+      const hide = () => {
+        if (done) return;
+        done = true;
+        const h = document.getElementById('scroll-hint');
+        if (!h) return;
+        h.style.opacity = '0';
+        setTimeout(() => { h.style.display = 'none'; }, 600);
+      };
+      window.addEventListener('scroll', hide, { once: true, passive: true });
+      window.addEventListener('touchmove', hide, { once: true, passive: true });
+      setTimeout(hide, 8000);   // 8 秒内没动也自动收起
+    })();
 
     function prevStep() {
       if (state.module === 'branch' && state.branch.step > 0) {
@@ -4616,15 +4673,15 @@ Check your Browserslist config to be sure that your targets are set up correctly
             <div class="flex items-center gap-2 shrink-0 w-full md:w-auto">
               <span class="bg-emerald-700 text-white font-bold px-2 py-0.5 rounded text-xs shrink-0">核心微调</span>
               <span class="text-xs md:text-sm font-bold text-slate-700">
-                <span class="hidden md:inline">水平移动接穗，实时观察右侧 40× 显微镜中绿色的【形成层细胞带】：</span>
-                <span class="md:hidden">滑动接穗 → 对齐形成层</span>
+                <span class="txt-d">水平移动接穗，实时观察右侧 40× 显微镜中绿色的【形成层细胞带】：</span>
+                <span class="txt-m">滑动接穗 → 对齐形成层</span>
               </span>
             </div>
             <div class="flex items-center gap-2 w-full md:w-[46%]">
-              <span class="text-xs font-bold text-emerald-700 shrink-0"><span class="md:hidden">◀ 靠左</span><span class="hidden md:inline">◀ 靠左对齐</span></span>
+              <span class="text-xs font-bold text-emerald-700 shrink-0"><span class="txt-m">◀ 靠左</span><span class="txt-d">◀ 靠左对齐</span></span>
               <input id="branch-align-slider" type="range" min="-1" max="1" step="0.02" value="${state.branch.offsetRatio}"
                      oninput="onBranchOffsetChange(this.value)" class="lab-slider w-full" />
-              <span class="text-xs font-bold text-emerald-700 shrink-0"><span class="md:hidden">靠右 ▶</span><span class="hidden md:inline">靠右对齐 ▶</span></span>
+              <span class="text-xs font-bold text-emerald-700 shrink-0"><span class="txt-m">靠右 ▶</span><span class="txt-d">靠右对齐 ▶</span></span>
             </div>
           </div>`;
       } else {
@@ -5016,10 +5073,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
       }
       FIT.scale = scale;
 
-      // ⑦ 状态提示
+      // ⑦ 状态提示（手机端该角标已隐藏，改用画布内的 #scroll-hint 胶囊）
       if (badge) {
         badge.textContent = compact
-          ? vw + '×' + vh + ' · 手机模式 · 上下滑动查看'
+          ? '👆 上下滑动查看'
           : vw + '×' + vh + ' · 整页适配 ' + Math.round(scale * 100) + '%';
       }
 
