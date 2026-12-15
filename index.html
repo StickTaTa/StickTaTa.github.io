@@ -1319,6 +1319,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
       min-height: 90px;
     }
 
+    /* 手机端常驻底部操作条：桌面端隐藏 */
+    #mobile-action-bar {
+      display: none;
+    }
+
     /* 3D 画布绝对定位：彻底断开"画布尺寸 ↔ 容器高度"的循环依赖 */
     #three-canvas {
       position: absolute;
@@ -1538,15 +1543,47 @@ Check your Browserslist config to be sure that your targets are set up correctly
       #stage-column { grid-column: 1 / -1 !important; }
       #micro-column { grid-column: 1 / -1 !important; overflow: visible; }
 
-      /* 3D 画布：通栏 + 按屏幕高度给足空间，模型不再被压扁裁切 */
+      /* 3D 画布：通栏 + 高度由 JS 按"视口高度 − 页眉 − 工具条 − 交互条 − 操作条"精算，
+         保证 3D 视图、对齐滑块、下一步按钮同屏可见（--mob-canvas-h 为 JS 回填的兜底值） */
       #viewport-3d-wrapper {
         flex: none;
-        height: 54vh;
-        min-height: 300px;
-        max-height: 62vh;
+        height: var(--mob-canvas-h, 46vh);
+        min-height: 230px;
+        max-height: 60vh;
       }
       /* 拖拽只旋转模型，不触发页面滚动 */
       #three-canvas { touch-action: none; }
+
+      /* ── 顶部压缩：把纵向空间让给 3D 舞台 ── */
+      #app-header { padding-top: 6px; padding-bottom: 6px; }
+      #app-header h1 { font-size: 15px; }
+      #course-badge { font-size: 11px; }
+      #module-tabs button { font-size: 12px; padding: 4px 8px; }
+      #btn-toggle-labels, #btn-toggle-xray { font-size: 11px; padding: 4px 8px; }
+      #stage-toolbar { padding-top: 6px; padding-bottom: 6px; gap: 6px; }
+      #stage-title { font-size: 14px; line-height: 1.3; margin-top: 2px; }
+      #stage-toolbar button { font-size: 11px; padding: 3px 6px; }
+      #stage-badge { font-size: 10px; }
+
+      /* ── 页脚里的上一步/下一步/重置由常驻操作条接管，只保留步骤药丸（可横向滑动） ── */
+      #step-controls-wrapper { justify-content: flex-start; overflow-x: auto; }
+      #step-controls-wrapper > button { display: none; }
+      #step-controls-wrapper > div { flex-wrap: nowrap; }
+      #core-conclusion-text { font-size: 13px; }
+
+      /* ── 常驻底部操作条：无论滚到哪里，「下一步」都在拇指下方 ── */
+      #mobile-action-bar {
+        display: block;
+        position: sticky;
+        bottom: 0;
+        z-index: 45;
+        background: #fff;
+        border-top: 2px solid rgba(148, 163, 184, .55);
+        box-shadow: 0 -3px 16px rgba(15, 23, 42, .12);
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      }
+      /* 底部操作条会浮在页脚之上，给页脚留出等高留白 */
+      #app-footer { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
 
       /* 显微镜目镜与解析框恢复可读尺寸 */
       #micro-view { padding: 12px; }
@@ -1571,9 +1608,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       /* 触控目标放大到手指可用尺寸 */
       #app-root button { min-height: 40px; }
+      input[type="range"].lab-slider { height: 14px; }
+      input[type="range"].lab-slider::-webkit-slider-thumb { width: 34px; height: 34px; }
 
-      /* 底部结论条避开手机home指示条 */
-      #app-footer { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+      /* 状态提示条别压住常驻操作条 */
+      #adapt-badge { bottom: 62px; }
+      /* 舞台内浮层按钮缩小，少遮模型 */
+      #stage-floating-actions { top: 6px; right: 6px; gap: 4px; }
+      #stage-floating-actions button { font-size: 11px; padding: 5px 9px; }
+
+      /* 底部结论条避开手机home指示条，并给常驻操作条让出等高留白 */
+      #app-footer { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
     }
 
     /* ---------- 窄横屏手机：保留双栏，允许滚动，舞台优先占高度 ---------- */
@@ -1589,6 +1634,30 @@ Check your Browserslist config to be sure that your targets are set up correctly
       #viewport-3d-wrapper { flex: none; height: 72vh; min-height: 280px; }
       #three-canvas { touch-action: none; }
       #micro-explanation-box { max-height: none !important; overflow: visible; }
+      /* 矮屏 10px 字号在手机上读不清，这里提回来 */
+      #course-badge { font-size: 11px; }
+      #btn-toggle-labels, #btn-toggle-xray { font-size: 11px; }
+      #stage-title { font-size: 15px; }
+      #micro-head h3 { font-size: 14px; }
+      #micro-status-text { font-size: 12px; }
+      #scope-legend { font-size: 11px; }
+      #micro-explanation-box { font-size: 12px; line-height: 1.5; }
+      #core-conclusion-text { font-size: 13px; }
+      /* 窄横屏同样需要常驻「下一步」，否则要滚到页面最底才能推进步骤 */
+      #step-controls-wrapper > button { display: none; }
+      #mobile-action-bar {
+        display: block;
+        position: sticky;
+        bottom: 0;
+        z-index: 45;
+        background: #fff;
+        border-top: 2px solid rgba(148, 163, 184, .55);
+        box-shadow: 0 -3px 16px rgba(15, 23, 42, .12);
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      }
+      #app-footer { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+      /* 状态提示条别压住常驻操作条 */
+      #adapt-badge { bottom: 62px; }
     }
 
     /* 右下角状态提示：淡显，鼠标悬停才醒目，不干扰投影 */
@@ -1634,15 +1703,15 @@ Check your Browserslist config to be sure that your targets are set up correctly
         <nav class="flex flex-wrap items-center gap-1.5" id="module-tabs">
           <button onclick="switchModule('branch')" id="tab-branch"
             class="px-3.5 py-1.5 rounded-xl font-bold text-sm md:text-base transition-all bg-emerald-700 text-white shadow-sm">
-            ① 枝接（劈接法）
+            <span class="md:hidden">① 枝接</span><span class="hidden md:inline">① 枝接（劈接法）</span>
           </button>
           <button onclick="switchModule('bud')" id="tab-bud"
             class="px-3.5 py-1.5 rounded-xl font-bold text-sm md:text-base transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
-            ② 芽接（“T”字形盾芽接）
+            <span class="md:hidden">② 芽接</span><span class="hidden md:inline">② 芽接（“T”字形盾芽接）</span>
           </button>
           <button onclick="switchModule('traits')" id="tab-traits"
             class="px-3.5 py-1.5 rounded-xl font-bold text-sm md:text-base transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
-            ③ 性状决定探究
+            <span class="md:hidden">③ 性状</span><span class="hidden md:inline">③ 性状决定探究</span>
           </button>
         </nav>
       </div>
@@ -1796,6 +1865,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     </div>
   </footer>
+
+  <!-- 手机端常驻底部操作条：保证「3D 视图 + 对齐滑块 + 下一步」始终同屏、拇指可达 -->
+  <div id="mobile-action-bar">
+    <div id="mobile-step-controls" class="flex items-center gap-2"></div>
+  </div>
 
   </div><!-- /#app-root -->
   </div><!-- /#app-viewport -->
@@ -3089,26 +3163,32 @@ Check your Browserslist config to be sure that your targets are set up correctly
         stockGroup.add(stockUpper);
       } else {
         // 前后两半劈开木块（中间自然张开缝隙供细接穗楔形插入）
-        const splitGap = step >= 2 ? 0.095 : 0.06;
+        // ★ 关键建模：两半【绕劈口尖端旋转】而非平行平移 —— 缝呈底部闭合、顶部张开的 V 形楔口，
+        //   尖端正落在下段完整柱体的顶面上，砧木自下而上始终是一根连续的树干（不再是三截独立木块）。
         const halfH = 0.92;
+        const apexY = -0.32;                                  // 劈口尖端 = 下段完整柱体顶面
+        const topOpen = step >= 2 ? 0.26 : 0.16;             // 顶部两唇间距（张开程度）
+        const tilt = Math.asin(Math.min(0.6, topOpen / (2 * halfH)));
         [-1, 1].forEach(side => {
           const halfGroup = new THREE.Group();
-          // 半圆柱外弧
+          // 半圆柱外弧（几何体上移半高，使组原点＝底面＝枢轴＝劈口尖端）
           const halfCyl = new THREE.Mesh(
             new THREE.CylinderGeometry(R_STOCK, R_STOCK, halfH, 28, 1, false, side === 1 ? -Math.PI / 2 : Math.PI / 2, Math.PI),
             [barkMat, topCrossMat, barkMat]
           );
+          halfCyl.position.y = halfH / 2;
           halfCyl.castShadow = true;
           halfGroup.add(halfCyl);
 
           // 劈口内侧湿润纵切木质壁（带左右嫩绿形成层剖线）
           const cutWall = new THREE.Mesh(new THREE.PlaneGeometry(R_STOCK * 2, halfH), cutInnerMat);
+          cutWall.position.y = halfH / 2;
           cutWall.rotation.y = side === 1 ? Math.PI : 0;
           halfGroup.add(cutWall);
 
-          halfGroup.position.set(0, 0.10, side * splitGap);
-          // 顶部轻微自然外张角
-          halfGroup.rotation.x = side * (step >= 2 ? 0.045 : 0.03);
+          halfGroup.position.set(0, apexY, 0);
+          // 绕底面尖端向外倾斜：缝底闭合为 0，缝顶张开 topOpen
+          halfGroup.rotation.x = side * tilt;
           stockGroup.add(halfGroup);
         });
       }
@@ -4532,16 +4612,19 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const bar = document.getElementById('stage-interactive-bar');
       if (step === 2) {
         bar.innerHTML = `
-          <div class="flex flex-col md:flex-row items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="bg-emerald-700 text-white font-bold px-2 py-0.5 rounded text-xs">核心微调</span>
-              <span class="text-xs md:text-sm font-bold text-slate-700">水平移动接穗，实时观察右侧 40× 显微镜中绿色的【形成层细胞带】：</span>
+          <div class="flex flex-col md:flex-row items-center justify-between gap-2">
+            <div class="flex items-center gap-2 shrink-0 w-full md:w-auto">
+              <span class="bg-emerald-700 text-white font-bold px-2 py-0.5 rounded text-xs shrink-0">核心微调</span>
+              <span class="text-xs md:text-sm font-bold text-slate-700">
+                <span class="hidden md:inline">水平移动接穗，实时观察右侧 40× 显微镜中绿色的【形成层细胞带】：</span>
+                <span class="md:hidden">滑动接穗 → 对齐形成层</span>
+              </span>
             </div>
-            <div class="flex items-center gap-2.5 w-full md:w-[46%]">
-              <span class="text-xs font-bold text-emerald-700 shrink-0">◀ 靠左对齐</span>
+            <div class="flex items-center gap-2 w-full md:w-[46%]">
+              <span class="text-xs font-bold text-emerald-700 shrink-0"><span class="md:hidden">◀ 靠左</span><span class="hidden md:inline">◀ 靠左对齐</span></span>
               <input id="branch-align-slider" type="range" min="-1" max="1" step="0.02" value="${state.branch.offsetRatio}"
                      oninput="onBranchOffsetChange(this.value)" class="lab-slider w-full" />
-              <span class="text-xs font-bold text-emerald-700 shrink-0">靠右对齐 ▶</span>
+              <span class="text-xs font-bold text-emerald-700 shrink-0"><span class="md:hidden">靠右 ▶</span><span class="hidden md:inline">靠右对齐 ▶</span></span>
             </div>
           </div>`;
       } else {
@@ -4717,6 +4800,28 @@ Check your Browserslist config to be sure that your targets are set up correctly
           class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-300 transition">
           ↺ 重置
         </button>`;
+
+      // 手机端常驻底部操作条：内容与上方完全同步（含首末步禁用态），保证拇指随时够得到
+      const mob = document.getElementById('mobile-step-controls');
+      if (mob) {
+        mob.innerHTML = `
+          <button onclick="prevStep()" ${cur === 0 ? 'disabled' : ''}
+            class="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-100 border border-slate-300 text-slate-700 disabled:opacity-40 transition">
+            ◀ 上一步
+          </button>
+          <div class="flex-1 min-w-0 text-center px-1">
+            <div class="text-[11px] font-black text-emerald-800 truncate">${names[cur]}</div>
+            <div class="text-[11px] text-slate-500 font-medium">第 ${cur + 1} / ${maxStep + 1} 步</div>
+          </div>
+          <button onclick="resetCurrentModule()"
+            class="px-2.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-600 active:bg-rose-50 transition">
+            ↺
+          </button>
+          <button onclick="nextStep()" ${cur === maxStep ? 'disabled' : ''}
+            class="px-4 py-2 rounded-xl text-sm font-black bg-emerald-700 active:bg-emerald-800 disabled:opacity-40 text-white shadow-sm transition">
+            下一步 ▶
+          </button>`;
+      }
     }
 
     // =========================================================================
@@ -4918,7 +5023,26 @@ Check your Browserslist config to be sure that your targets are set up correctly
           : vw + '×' + vh + ' · 整页适配 ' + Math.round(scale * 100) + '%';
       }
 
-      // ⑧ 画布尺寸随布局同步
+      // ⑧ 手机端画布高度精算：视口高度 − 页眉 − 舞台工具条 − 交互条 − 常驻操作条
+      //    ⇒ 3D 视图 / 对齐滑块 / 下一步按钮 三者同屏可见，且都在拇指可及范围内
+      const wrapper = document.getElementById('viewport-3d-wrapper');
+      if (wrapper) {
+        if (vw <= 760) {
+          const hdr = document.getElementById('app-header');
+          const tool = document.getElementById('stage-toolbar');
+          const ibar = document.getElementById('stage-interactive-bar');
+          const mbar = document.getElementById('mobile-action-bar');
+          const chrome = (hdr ? hdr.offsetHeight : 0) + (tool ? tool.offsetHeight : 0)
+            + (ibar ? ibar.offsetHeight : 0) + (mbar ? mbar.offsetHeight : 0);
+          const avail = vh - chrome - 16;
+          const h = Math.max(230, Math.min(avail, Math.round(vh * 0.56)));
+          wrapper.style.height = h + 'px';
+        } else {
+          wrapper.style.height = '';   // 桌面 / 窄横屏交回 CSS 控制
+        }
+      }
+
+      // ⑨ 画布尺寸随布局同步
       handleResize();
     }
 
