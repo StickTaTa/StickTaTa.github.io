@@ -1159,9 +1159,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
 </script>
 <!--/VENDOR:ORBIT-->
   <style>
-    /* 发布版：已移除 Google Fonts @import（fonts.googleapis.com 在中国大陆被墙，
-       会造成样式表阻塞渲染）。系统字体兜底见下方 body.font-family，
-       装有 Noto Sans SC 的机器仍会优先命中。 */
+    /* 中文字体走系统字体兜底（微软雅黑 / 苹方 / 思源黑体），
+       不加载 Google Fonts：fonts.googleapis.com 在中国大陆被墙，
+       会拖住整页渲染。装有 Noto Sans SC 的机器仍会优先命中。 */
 
     * {
       box-sizing: border-box;
@@ -1503,6 +1503,94 @@ Check your Browserslist config to be sure that your targets are set up correctly
       #core-conclusion-text { font-size: 14px; }
     }
 
+    /* ===================================================================
+       ▣ 移动端适配层 v1（手机 / 窄屏）
+       桌面（宽屏投影）行为完全不变：仍是一屏显示、不出现滚动条。
+       竖屏手机：「双栏一屏」改为「单栏可滚动」——
+         3D 舞台通栏在上，显微镜面板在下，结论条收在页面末尾。
+       窄横屏：保留双栏，但允许纵向滚动，舞台优先占据高度。
+       =================================================================== */
+    @media (max-width: 760px) {
+      html, body { height: auto; }
+      body { overflow-x: hidden; overflow-y: auto; }
+
+      /* 舞台外框由「固定一屏」改为「随内容流动」，页面才能滚动 */
+      #app-viewport {
+        position: static;
+        inset: auto;
+        overflow: visible;
+        display: block;
+      }
+      #app-root {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+        transform: none !important;   /* 取消整页等比缩放兜底 */
+      }
+
+      /* 双栏塌成单栏：舞台在上、微观面板在下 */
+      #app-main {
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-rows: auto auto !important;
+        gap: 12px;
+        padding: 10px;
+      }
+      #stage-column { grid-column: 1 / -1 !important; }
+      #micro-column { grid-column: 1 / -1 !important; overflow: visible; }
+
+      /* 3D 画布：通栏 + 按屏幕高度给足空间，模型不再被压扁裁切 */
+      #viewport-3d-wrapper {
+        flex: none;
+        height: 54vh;
+        min-height: 300px;
+        max-height: 62vh;
+      }
+      /* 拖拽只旋转模型，不触发页面滚动 */
+      #three-canvas { touch-action: none; }
+
+      /* 显微镜目镜与解析框恢复可读尺寸 */
+      #micro-view { padding: 12px; }
+      #scope-circle { width: 210px; height: 210px; }
+      #micro-explanation-box { max-height: none !important; overflow: visible; }
+
+      /* 矮屏压缩规则会把字号压到 9~10px，手机上读不清，这里提回来 */
+      #micro-head h3 { font-size: 15px; }
+      #micro-status-text { font-size: 12px; }
+      #scope-legend { font-size: 11px; }
+      #micro-explanation-box { font-size: 13px; line-height: 1.6; }
+      #core-conclusion-text { font-size: 14px; }
+
+      /* 3D 标注：缩小字号、允许换行，避免窄画布里互相压叠 */
+      .label-3d div {
+        font-size: 11px;
+        padding: 3px 7px;
+        line-height: 1.25;
+        white-space: normal !important;
+        max-width: 44vw;
+      }
+
+      /* 触控目标放大到手指可用尺寸 */
+      #app-root button { min-height: 40px; }
+
+      /* 底部结论条避开手机home指示条 */
+      #app-footer { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+    }
+
+    /* ---------- 窄横屏手机：保留双栏，允许滚动，舞台优先占高度 ---------- */
+    @media (min-width: 761px) and (max-height: 560px) {
+      body { overflow-y: auto; }
+      #app-viewport { position: static; inset: auto; overflow: visible; display: block; }
+      #app-root {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+        transform: none !important;
+      }
+      #viewport-3d-wrapper { flex: none; height: 72vh; min-height: 280px; }
+      #three-canvas { touch-action: none; }
+      #micro-explanation-box { max-height: none !important; overflow: visible; }
+    }
+
     /* 右下角状态提示：淡显，鼠标悬停才醒目，不干扰投影 */
     #adapt-badge {
       position: fixed;
@@ -1590,6 +1678,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
               3D WebGL 实物标本
             </span>
             <span class="text-xs text-slate-500 hidden sm:inline">🖱️ 拖拽可 360° 旋转 · 滚轮缩放</span>
+            <span class="text-xs text-slate-500 sm:hidden">👆 手指拖拽旋转 · 双指缩放</span>
           </div>
           <h2 id="stage-title" class="text-base md:text-lg font-black text-slate-800 mt-0.5">
             枝接模型（劈接法）：观察粗砧木与细接穗的真实解剖对齐
@@ -2766,6 +2855,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
         controls = createFallbackOrbitControls(camera, renderer.domElement);
       }
 
+      // 手机竖屏：相机后拉，保证整株模型在窄画布里完整可见
+      applyCompactCameraPullback(true);
+
       // 响应式自适应画布尺寸
       window.addEventListener('resize', handleResize);
       setTimeout(handleResize, 120);
@@ -2863,6 +2955,32 @@ Check your Browserslist config to be sure that your targets are set up correctly
           camTargetPos.set(0.5, 1.45, 7.6);
           camTargetLook.set(0, 0.45, 0);
         }
+      }
+      applyCompactCameraPullback(false);
+    }
+
+    // 手机竖屏时画布窄、横向可视范围小，相机后拉一段，保证整株模型完整可见。
+    // 桌面模式不改动（保持原有取景不变）。
+    const COMPACT_CAM_BACK = 1.30;
+    function isCompactViewport() {
+      return window.innerWidth <= 760 || window.innerHeight <= 560;
+    }
+    function applyCompactCameraPullback(alsoMoveCamera) {
+      if (!isCompactViewport()) return;
+      if (!camTargetPos || !camTargetLook) return;
+      const k = COMPACT_CAM_BACK;
+      camTargetPos.set(
+        camTargetLook.x + (camTargetPos.x - camTargetLook.x) * k,
+        camTargetLook.y + (camTargetPos.y - camTargetLook.y) * k,
+        camTargetLook.z + (camTargetPos.z - camTargetLook.z) * k
+      );
+      if (alsoMoveCamera && camera) {
+        camera.position.set(
+          camTargetLook.x + (camera.position.x - camTargetLook.x) * k,
+          camTargetLook.y + (camera.position.y - camTargetLook.y) * k,
+          camTargetLook.z + (camera.position.z - camTargetLook.z) * k
+        );
+        if (controls) controls.update();
       }
     }
 
@@ -4181,8 +4299,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
         const ax = (proj.x * 0.5 + 0.5) * w;
         const ay = (-proj.y * 0.5 + 0.5) * h;
 
-        // 限制标签不出画布边缘
-        const lx = Math.max(92, Math.min(w - 92, ax + item.offset[0]));
+        // 限制标签不出画布边缘（窄画布用更小边距，避免标签全被挤到中间互相压叠）
+        const lm = w < 560 ? Math.min(68, w * 0.22) : 92;
+        const lx = Math.max(lm, Math.min(w - lm, ax + item.offset[0]));
         const ly = Math.max(26, Math.min(h - 26, ay + item.offset[1]));
 
         linesHtml += `
@@ -4705,7 +4824,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
       MAX_CIRCLE: 320,         // 目镜最大直径
       MIN_CIRCLE: 92,          // 目镜理想最小直径（空间不足时自动再缩小）
       timer: null,
-      scale: 1
+      scale: 1,
+      lastCompact: null
     };
 
     function applyAdaptiveFit() {
@@ -4723,6 +4843,15 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       const vh = window.innerHeight;
       const vw = window.innerWidth;
+
+      // 手机 / 矮屏：放弃"一屏塞下 + 整页缩放"，改为单栏可滚动
+      const compact = vw <= 760 || vh <= 560;
+
+      // 手机/桌面模式切换（旋转手机、改窗口）时重新取景
+      if (compact !== FIT.lastCompact) {
+        FIT.lastCompact = compact;
+        applyCompactCameraPullback(true);
+      }
 
       // ① 解除上一轮缩放，保证测到的是自然尺寸
       root.style.transform = 'none';
@@ -4748,27 +4877,35 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const headH = head ? head.offsetHeight : 0;
 
       // ④ 解析框高度上限：给目镜预留最小空间，避免长文本把右栏撑破
+      //    手机模式下改为不限高，由页面自然滚动承载
       if (expl) {
-        const explMax = Math.max(28, rowH - headH - FIT.MIN_CIRCLE - legendH - legendMT - viewPadY - 6);
-        expl.style.maxHeight = explMax + 'px';
+        if (compact) {
+          expl.style.maxHeight = 'none';
+        } else {
+          const explMax = Math.max(28, rowH - headH - FIT.MIN_CIRCLE - legendH - legendMT - viewPadY - 6);
+          expl.style.maxHeight = explMax + 'px';
+        }
       }
       void root.offsetHeight;
 
       // ⑤ 计算目镜直径：同时受高度与宽度约束，保证是正圆且完整可见
+      const maxCircle = compact ? 220 : FIT.MAX_CIRCLE;
+      const minCircle = compact ? 140 : FIT.MIN_CIRCLE;
       const availH = view.clientHeight - viewPadY - legendH - legendMT;
       const availW = view.clientWidth - viewPadX;
-      let size = Math.floor(Math.min(FIT.MAX_CIRCLE, availH, availW));
+      let size = Math.floor(Math.min(maxCircle, availH, availW));
       // 空间不足时宁可缩小也绝不溢出（保证右栏不被撑破）
-      if (size < FIT.MIN_CIRCLE) size = Math.min(FIT.MIN_CIRCLE, Math.floor(Math.max(0, availH)));
+      if (size < minCircle) size = Math.min(minCircle, Math.floor(Math.max(0, availH)));
       if (size < 0) size = 0;
       circle.style.width = size + 'px';
       circle.style.height = size + 'px';
 
       // ⑥ 兜底：内容仍超出视口时整页等比缩小，绝不允许出现被裁切的部分
+      //    手机模式不缩放整页（否则字会被压到看不清），改为纵向滚动
       void root.offsetHeight;
       const contentH = Math.max(root.scrollHeight, root.offsetHeight);
       let scale = 1;
-      if (contentH > vh + 1) {
+      if (!compact && contentH > vh + 1) {
         scale = Math.max(0.45, vh / contentH);
         root.style.transform = 'scale(' + scale.toFixed(4) + ')';
       }
@@ -4776,7 +4913,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       // ⑦ 状态提示
       if (badge) {
-        badge.textContent = vw + '×' + vh + ' · 整页适配 ' + Math.round(scale * 100) + '%';
+        badge.textContent = compact
+          ? vw + '×' + vh + ' · 手机模式 · 上下滑动查看'
+          : vw + '×' + vh + ' · 整页适配 ' + Math.round(scale * 100) + '%';
       }
 
       // ⑧ 画布尺寸随布局同步
